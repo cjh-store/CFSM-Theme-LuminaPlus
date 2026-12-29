@@ -107,4 +107,15 @@ describe("formatRenewalPrice", () => {
     expect(formatRenewalPrice({ price: 10, currency: "$", billing_cycle: 30 })).toBe("$10/月");
     expect(formatRenewalPrice({ price: 19.9, currency: "¥", billing_cycle: -1 })).toBe("¥19.90/永久");
   });
+
+  it("converts card and reminder prices to CNY when exchange rates are supplied", () => {
+    const rates = { USD: 1, EUR: 0.9, CNY: 7.2 };
+    expect(formatRenewalPrice({ price: 47.2, currency: "$", billing_cycle: 30, rates })).toBe("¥339.84/月");
+    expect(formatRenewalPrice({ price: 90, currency: "EUR", billing_cycle: 30, rates })).toBe("¥720/月");
+    expect(formatRenewalPrice({ price: 19.9, currency: "¥", billing_cycle: 30, rates })).toBe("¥19.90/月");
+  });
+
+  it("does not show a foreign price as CNY when its rate is unavailable", () => {
+    expect(formatRenewalPrice({ price: 10, currency: "$", billing_cycle: 30, rates: {} })).toBe("¥—/月");
+  });
 });

@@ -274,7 +274,7 @@ export function normalizeCostRateApiUrl(value: unknown): string {
   return raw && isCostRateApiUrlValid(raw) ? raw : DEFAULT_COST_RATE_API_URL;
 }
 
-function currencyCode(value: unknown) {
+export function normalizeCostCurrencyCode(value: unknown) {
   const raw = String(value ?? "").trim();
   // 未设置的货币默认按运营者的目标货币(CNY)算,而不是 USD——默认成 USD 会让没填货币、按 CNY 定价的
   // 节点在总额和剩余价值里被悄悄乘上 USD 汇率(约 7 倍)。
@@ -433,7 +433,7 @@ function convertToCny(
   currency: unknown,
   rates: Record<string, number>,
 ) {
-  const code = currencyCode(currency);
+  const code = normalizeCostCurrencyCode(currency);
   if (!code) return null;
   if (code === COST_TARGET_CURRENCY) return amount;
   if (!rates[code] || !rates[COST_TARGET_CURRENCY]) return null;

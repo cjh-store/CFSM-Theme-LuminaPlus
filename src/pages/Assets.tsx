@@ -127,11 +127,6 @@ export function Assets() {
   const forceRateRefresh = useRef(false);
   const nodes = useVisibleNodes();
   // 资产详情页是风险核对入口：这里始终按真实到期数据展示，不读取首页的关闭/稍后偏好。
-  const renewalReminders = useMemo(() => getRenewalReminders(nodes, now), [nodes, now]);
-  const renewalByUuid = useMemo(
-    () => new Map(renewalReminders.map((item) => [item.uuid, item])),
-    [renewalReminders],
-  );
   const rateQuery = useQuery({
     queryKey: ["cost-rates", themeSettings.costRateApiUrl],
     queryFn: ({ signal }) => {
@@ -148,6 +143,14 @@ export function Assets() {
   // 停在 pending，所以判断条件是「没在请求且没有数据」，而不是 isError。
   const ratesFetching = rateQuery.fetchStatus === "fetching" && !rateQuery.data;
   const rates = rateQuery.data?.rates ?? (ratesFetching ? null : EMPTY_RATES);
+  const renewalReminders = useMemo(
+    () => getRenewalReminders(nodes, now, { rates: rates ?? EMPTY_RATES }),
+    [nodes, now, rates],
+  );
+  const renewalByUuid = useMemo(
+    () => new Map(renewalReminders.map((item) => [item.uuid, item])),
+    [renewalReminders],
+  );
   const summary = useMemo(
     () =>
       rates

@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useHourlyClock, useMinuteClock } from "@/hooks/useClock";
 import { useNodeCardSnapshots, useShowThreeNetDetails } from "@/hooks/useNode";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@/hooks/usePingOverview";
 import { useThemeSettings } from "@/hooks/useThemeSettings";
 import { carrierTaskName } from "@/services/cfsm/mappers";
+import { getExchangeRates } from "@/utils/cost";
 import { useCarrierNames, useLatencyWindowMs } from "@/hooks/usePublicConfig";
 import type { HomepagePingDisplayLine, HomepagePingLine } from "@/types/cfsm";
 import { formatRenewalPrice } from "@/utils/billing";
@@ -61,10 +63,18 @@ export function useNodeCardModel(
   const {
     showCardGroup,
     showCardPrice,
+    costRateApiUrl,
     homepagePingBindings,
     enableHomepageMultiPing,
     homepageMultiPingTaskIds,
   } = useThemeSettings();
+  const priceRatesQuery = useQuery({
+    queryKey: ["cost-rates", costRateApiUrl],
+    queryFn: ({ signal }) => getExchangeRates(costRateApiUrl, { signal }),
+    staleTime: 60 * 60 * 1000,
+    enabled: showCardPrice && Boolean(meta),
+    retry: 1,
+  });
   // 后端关掉「输出首页详细 ping/loss」时那三条线一条数据都没有，直接回退单线路，
   // 免得画出三条空线（口径见 useShowThreeNetDetails）。
   const showThreeNetDetails = useShowThreeNetDetails();
@@ -207,11 +217,11 @@ export function useNodeCardModel(
       // 「卡片显示价格」只作用于大卡片（NodeCard 自己收敛）；小卡片等布局照旧显示，
       // 未填价格显示「免费」。
       showCardPrice,
-      renewalPrice: formatRenewalPrice(meta),
+      renewalPrice: formatRenewalPrice({ ...meta, rates: priceRatesQuery.data?.rates ?? {} }),
       osName: resolveOsInfo(meta.os).name,
       loadBaseline: meta.cpu_cores > 0 ? meta.cpu_cores : 4,
     };
-  }, [meta, now, showCardGroup, showCardPrice]);
+  }, [meta, now, showCardGroup, showCardPrice, priceRatesQuery.data?.rates]);
 
   // ping 派生的颜色只在 ping item 变化时才变。
   const pingModel = useMemo(

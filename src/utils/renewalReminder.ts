@@ -47,6 +47,7 @@ export interface RenewalReminderOptions {
   requireOnlineForExpired?: boolean;
   /** 提前几天开始提醒；缺省用 DEFAULT_RENEWAL_REMINDER_DAYS。0 = 一条都不提醒。 */
   warningDays?: number;
+  rates?: Record<string, number>;
 }
 
 export const EMPTY_RENEWAL_REMINDER_PREFERENCES: RenewalReminderPreferences = {
@@ -96,6 +97,7 @@ export function getRenewalReminders(
           currency: node.currency,
           billing_cycle: node.billing_cycle,
           expired_at: node.expired_at,
+          rates: options.rates,
         }) ?? t("renewal.priceUnset"),
       autoRenewal: node.auto_renewal,
       tone: expired || critical ? "critical" : node.auto_renewal ? "success" : "warning",

@@ -147,18 +147,46 @@ export function formatRenewalPrice({
   currency,
   billing_cycle,
   expired_at,
+  rates,
 }: {
   price: number;
   currency: string;
   billing_cycle?: string | number | null;
   expired_at?: string | number | null;
+  rates?: Record<string, number>;
 }) {
   if (!Number.isFinite(price)) return null;
   if (price === -1) return t("billing.free");
   if (price === 0) return isLongTermExpire(expired_at) ? t("billing.free") : null;
   if (price < 0) return null;
 
-  const symbol = currency?.trim() || "¥";
   const cycle = formatBillingCycle(billing_cycle);
-  return `${symbol}${formatPriceNumber(price)}/${cycle}`;
+  if (!rates) {
+    const symbol = currency?.trim() || "¥";
+    return `${symbol}${formatPriceNumber(price)}/${cycle}`;
+  }
+
+  const rawCurrency = currency?.trim() || "CNY";
+  const code = renewalCurrencyCode(rawCurrency);
+  if (code === "CNY") return `¥${formatPriceNumber(price)}/${cycle}`;
+  const rate = rates[code];
+  const cnyRate = Number(rates.CNY);
+  if (!code || !Number.isFinite(rate) || rate <= 0 || !Number.isFinite(cnyRate) || cnyRate <= 0) {
+    return `¥—/${cycle}`;
+  }
+  const priceCny = (price / rate) * cnyRate;
+  return `¥${formatPriceNumber(priceCny)}/${cycle}`;
+}
+
+function renewalCurrencyCode(value: string) {
+  const key = value.toUpperCase().replace(/\s+/g, "").replace("＄", "$");
+  const aliases: Record<string, string> = {
+    "$": "USD", "US$": "USD", "$US": "USD", USD: "USD",
+    "€": "EUR", EUR: "EUR", "£": "GBP", GBP: "GBP",
+    "¥": "CNY", "￥": "CNY", "CN¥": "CNY", CNY: "CNY", RMB: "CNY",
+    "HK$": "HKD", HKD: "HKD", "NT$": "TWD", TWD: "TWD",
+    JPY: "JPY", "JP¥": "JPY", "S$": "SGD", SGD: "SGD",
+    "A$": "AUD", "AU$": "AUD", AUD: "AUD", "C$": "CAD", "CA$": "CAD", CAD: "CAD",
+  };
+  return aliases[key] || (/^[A-Z]{3}$/.test(key) ? key : "");
 }

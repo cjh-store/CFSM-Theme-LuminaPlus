@@ -104,6 +104,7 @@ function HomeBrand({ siteName }: { siteName: string }) {
 function HomeOverviewCards({
   overview,
   costSummary,
+  costRates,
   costLoading,
   costRatesMissing,
   showOverviewRatings,
@@ -121,6 +122,7 @@ function HomeOverviewCards({
 }: {
   overview: HomeOverview;
   costSummary: { remainingCny: number } | null;
+  costRates: Record<string, number> | null;
   costLoading: boolean;
   costRatesMissing: boolean;
   dense: boolean;
@@ -267,7 +269,7 @@ function HomeOverviewCards({
           <span className="overview-card-label">{t("home.assets")}</span>
           {/* 提醒天数设成 0 时这个组件没有提醒可显示，会退成资产页入口图标。 */}
           {showDetailButton && (
-            <RenewalReminder nodes={renewalNodes} warningDays={renewalReminderDays} />
+            <RenewalReminder nodes={renewalNodes} warningDays={renewalReminderDays} rates={costRates ?? EMPTY_RATES} />
           )}
         </div>
         <div className="overview-card-main">
@@ -515,7 +517,7 @@ export function NodeGrid() {
   }, [showCostDetailButton, showCostFloatingButton]);
 
   // 资产入口存在时预热汇率，供概览、价格排序和资产页复用。
-  const costNeeded = showAssetCard || showCostFloatingButton;
+  const costNeeded = showAssetCard || showCostFloatingButton || (themeSettings.isReady && themeSettings.showCardPrice);
   const rateQuery = useQuery({
     queryKey: ["cost-rates", themeSettings.costRateApiUrl],
     queryFn: ({ signal }) => getExchangeRates(themeSettings.costRateApiUrl, { signal }),
@@ -766,6 +768,7 @@ export function NodeGrid() {
           }
           renewalNodes={renewalNodes}
           costSummary={costSummary}
+          costRates={costRates}
           costLoading={costLoading}
           costRatesMissing={costRatesMissing}
           showOverviewRatings={themeSettings.showOverviewRatings}

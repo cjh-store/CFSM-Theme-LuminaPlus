@@ -63,10 +63,12 @@ function AssetLink() {
 export function RenewalReminder({
   nodes,
   warningDays,
+  rates,
 }: {
   nodes: RenewalReminderSource[];
   /** 提前几天提醒；站长在设置里定，0 时首页压根不渲染这个入口。 */
   warningDays: number;
+  rates: Record<string, number>;
 }) {
   const [open, setOpen] = useState(false);
   const [clock, setClock] = useState(() => Date.now());
@@ -77,8 +79,8 @@ export function RenewalReminder({
   const panelId = useId();
   const titleId = useId();
   const reminders = useMemo(
-    () => getRenewalReminders(nodes, clock, { requireOnlineForExpired: true, warningDays }),
-    [clock, nodes, warningDays],
+    () => getRenewalReminders(nodes, clock, { requireOnlineForExpired: true, warningDays, rates }),
+    [clock, nodes, rates, warningDays],
   );
   const visibleReminders = useMemo(
     () => getVisibleRenewalReminders(reminders, preferences, clock),
